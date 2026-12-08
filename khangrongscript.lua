@@ -1,4 +1,4 @@
--- Script Giao Diện Menu Khang Rồng VIP V8 (Tự tải logo từ link & ghi vào Workspace + đầy đủ tính năng)
+-- Script Giao Diện Menu Khang Rồng VIP V8 (Đầy đủ chức năng + Cài đặt đổi màu giao diện)
 -- Tác giả: Rukacayacc (Youtube: Rukamatacc | Tiktok: Macarongcodoc)
 
 local CoreGui = game:GetService("CoreGui")
@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local Lighting = game:GetService("Lighting")
+local VirtualUser = game:GetService("VirtualUser")
 local LocalPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
 
@@ -14,7 +15,10 @@ local LOCAL_LOGO_NAME = "khangrong.png"
 local LOGO_IMAGE_URL = "https://raw.githubusercontent.com/dinhlinhphi2014-beep/Khangrong/main/khangrong.png"
 local ROBLOX_LOGO_ID = "103957796402707"
 
--- Dọn dẹp sạch sẽ toàn bộ menu cũ tránh xung đột trùng lặp
+local function isFn(fn)
+	return type(fn) == "function"
+end
+
 pcall(function()
 	if CoreGui:FindFirstChild("KhangRongMenuV8") then
 		CoreGui.KhangRongMenuV8:Destroy()
@@ -24,7 +28,6 @@ pcall(function()
 	end
 end)
 
--- Bảng nhạc tuyển chọn độc quyền
 local TrackList = {
 	{ Name = "[Việt] Tinh Vệ (Bản Cũ)", ID = "120948854046067" },
 	{ Name = "[Việt] Vetinh", ID = "139747933972576" },
@@ -60,7 +63,6 @@ BackgroundMusic.Volume = 0.6
 BackgroundMusic.Looped = true
 BackgroundMusic.Parent = SoundService
 
--- ScreenGui cốt lõi với DisplayOrder cao nhất để đảm bảo luôn hiển thị lên trên cùng
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "KhangRongMenuV8"
 ScreenGui.Parent = CoreGui
@@ -107,12 +109,57 @@ local Config = {
 	AntiCheat = false,
 	HienFPS = false,
 	Hitbox = false,
+	MusicPlaying = false,
 	FOVRadius = 180,
 	AimSmoothness = 0.25,
 	CrosshairEnabled = false,
 	CrosshairType = "Dot",
 	CrosshairColorIndex = 1,
 	ShowFOVCircle = true,
+	ThemeIndex = 1,
+}
+
+local UIThemes = {
+	{
+		Name = "Tím Neon",
+		MainBg = Color3.fromRGB(15, 15, 22),
+		HeaderBg = Color3.fromRGB(25, 25, 35),
+		SidebarBg = Color3.fromRGB(20, 20, 28),
+		Accent = Color3.fromRGB(100, 100, 255),
+		TitleColor = Color3.fromRGB(255, 215, 0),
+	},
+	{
+		Name = "Đỏ Rồng Lửa",
+		MainBg = Color3.fromRGB(24, 12, 14),
+		HeaderBg = Color3.fromRGB(40, 16, 20),
+		SidebarBg = Color3.fromRGB(30, 14, 17),
+		Accent = Color3.fromRGB(255, 65, 65),
+		TitleColor = Color3.fromRGB(255, 200, 70),
+	},
+	{
+		Name = "Xanh Ngọc",
+		MainBg = Color3.fromRGB(12, 22, 20),
+		HeaderBg = Color3.fromRGB(16, 36, 32),
+		SidebarBg = Color3.fromRGB(14, 28, 25),
+		Accent = Color3.fromRGB(0, 220, 150),
+		TitleColor = Color3.fromRGB(160, 255, 220),
+	},
+	{
+		Name = "Xanh Băng Giá",
+		MainBg = Color3.fromRGB(12, 18, 28),
+		HeaderBg = Color3.fromRGB(18, 28, 46),
+		SidebarBg = Color3.fromRGB(15, 23, 36),
+		Accent = Color3.fromRGB(50, 175, 255),
+		TitleColor = Color3.fromRGB(180, 235, 255),
+	},
+	{
+		Name = "Vàng Hoàng Kim",
+		MainBg = Color3.fromRGB(22, 19, 12),
+		HeaderBg = Color3.fromRGB(38, 32, 16),
+		SidebarBg = Color3.fromRGB(28, 24, 14),
+		Accent = Color3.fromRGB(255, 195, 20),
+		TitleColor = Color3.fromRGB(255, 235, 120),
+	},
 }
 
 -- Vòng tròn FOV
@@ -129,24 +176,35 @@ local FOVStroke = Instance.new("UIStroke")
 FOVStroke.Color = Color3.fromRGB(255, 50, 50)
 FOVStroke.Thickness = 1.5
 FOVStroke.Parent = FOVCircleGui
-
-local FOVCorn = Instance.new("UICorner")
-FOVCorn.CornerRadius = UDim.new(1, 0)
-FOVCorn.Parent = FOVCircleGui
+Instance.new("UICorner", FOVCircleGui).CornerRadius = UDim.new(1, 0)
 
 -- Anti-Ban an toàn
-local oldNamecall
-pcall(function()
-	oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
-		local method = getnamecallmethod()
-		if Config.AntiBan and (method == "Kick" or method == "kick") and self == LocalPlayer then
-			return nil
-		end
-		return oldNamecall(self, ...)
+if isFn(hookmetamethod) and isFn(getnamecallmethod) then
+	local oldNamecall
+	pcall(function()
+		oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+			local method = getnamecallmethod()
+			if Config.AntiBan and (method == "Kick" or method == "kick") and self == LocalPlayer then
+				return nil
+			end
+			if oldNamecall then
+				return oldNamecall(self, ...)
+			end
+		end)
 	end)
+end
+
+-- Anti-AFK
+LocalPlayer.Idled:Connect(function()
+	if Config.AntiAFK then
+		pcall(function()
+			VirtualUser:CaptureController()
+			VirtualUser:ClickButton2(Vector2.new())
+		end)
+	end
 end)
 
--- NÚT NỔI LOGO + BADGE KR V8 + FALLBACK
+-- Nút nổi logo + badge KR V8 + fallback
 local SquareToggleBtn = Instance.new("ImageButton")
 SquareToggleBtn.Name = "KhangRongSquareBtnV8"
 SquareToggleBtn.Parent = ScreenGui
@@ -173,19 +231,13 @@ BadgeLabel.TextColor3 = Color3.fromRGB(255, 215, 0)
 BadgeLabel.TextSize = 10
 BadgeLabel.ZIndex = 10002
 
-local UICornerBadge = Instance.new("UICorner")
-UICornerBadge.CornerRadius = UDim.new(0, 4)
-UICornerBadge.Parent = BadgeLabel
-
+Instance.new("UICorner", BadgeLabel).CornerRadius = UDim.new(0, 4)
 local UIStrokeBadge = Instance.new("UIStroke")
 UIStrokeBadge.Color = Color3.fromRGB(255, 215, 0)
 UIStrokeBadge.Thickness = 1
 UIStrokeBadge.Parent = BadgeLabel
 
-local UICornerSquare = Instance.new("UICorner")
-UICornerSquare.CornerRadius = UDim.new(0, 14)
-UICornerSquare.Parent = SquareToggleBtn
-
+Instance.new("UICorner", SquareToggleBtn).CornerRadius = UDim.new(0, 14)
 local UIStrokeSquare = Instance.new("UIStroke")
 UIStrokeSquare.Color = Color3.fromRGB(255, 215, 0)
 UIStrokeSquare.Thickness = 2.5
@@ -208,14 +260,13 @@ local function SyncBadgePosition()
 	BadgeLabel.Position = UDim2.new(pos.X.Scale, pos.X.Offset + 7, pos.Y.Scale, pos.Y.Offset - 15)
 end
 
-local function DownloadLogoToWorkspace(url: string, fileName: string): boolean
-	if url == "" or typeof(writefile) ~= "function" then
+local function DownloadLogoToWorkspace(url, fileName)
+	if type(url) ~= "string" or url == "" or not isFn(writefile) then
 		return false
 	end
 
-	local bodyData: string? = nil
-
-	if typeof(request) == "function" then
+	local bodyData = nil
+	if isFn(request) then
 		local okReq, res = pcall(request, { Url = url, Method = "GET" })
 		if okReq and type(res) == "table" and type(res.Body) == "string" and #res.Body > 0 then
 			bodyData = res.Body
@@ -235,33 +286,32 @@ local function DownloadLogoToWorkspace(url: string, fileName: string): boolean
 		local okWrite = pcall(writefile, fileName, bodyData)
 		return okWrite == true
 	end
-
 	return false
 end
 
--- Tự động dùng file có sẵn trong Workspace, hoặc tự tải từ link và ghi vào Workspace, rồi dự phòng ID Roblox
 task.spawn(function()
 	local loaded = false
-	local hasCustomAsset = (typeof(getcustomasset) == "function")
-	local hasIsFile = (typeof(isfile) == "function")
+	local hasCustomAsset = isFn(getcustomasset)
+	local hasIsFile = isFn(isfile)
 
-	local function tryLoadLocalFile(): boolean
-		if hasCustomAsset and hasIsFile and isfile(LOCAL_LOGO_NAME) then
-			local ok, asset = pcall(getcustomasset, LOCAL_LOGO_NAME)
-			if ok and asset then
-				SquareToggleBtn.Image = asset
-				task.wait(0.4)
-				return true
+	local function tryLoadLocalFile()
+		if hasCustomAsset and hasIsFile then
+			local okEx, exists = pcall(isfile, LOCAL_LOGO_NAME)
+			if okEx and exists then
+				local okAs, asset = pcall(getcustomasset, LOCAL_LOGO_NAME)
+				if okAs and asset then
+					SquareToggleBtn.Image = tostring(asset)
+					task.wait(0.4)
+					return true
+				end
 			end
 		end
 		return false
 	end
 
 	loaded = tryLoadLocalFile()
-
 	if not loaded and LOGO_IMAGE_URL ~= "" then
-		local downloaded = DownloadLogoToWorkspace(LOGO_IMAGE_URL, LOCAL_LOGO_NAME)
-		if downloaded then
+		if DownloadLogoToWorkspace(LOGO_IMAGE_URL, LOCAL_LOGO_NAME) then
 			loaded = tryLoadLocalFile()
 		end
 	end
@@ -274,9 +324,7 @@ task.spawn(function()
 		else
 			SquareToggleBtn.Image = "rbxassetid://" .. ROBLOX_LOGO_ID
 			task.wait(1.5)
-			if SquareToggleBtn.IsLoaded then
-				loaded = true
-			end
+			loaded = SquareToggleBtn.IsLoaded
 		end
 	end
 
@@ -296,10 +344,7 @@ RadarFrame.BorderSizePixel = 0
 RadarFrame.Position = UDim2.new(1, -160, 0, 40)
 RadarFrame.Size = UDim2.new(0, 140, 0, 140)
 RadarFrame.Visible = false
-
-local UICornerRadar = Instance.new("UICorner")
-UICornerRadar.CornerRadius = UDim.new(1, 0)
-UICornerRadar.Parent = RadarFrame
+Instance.new("UICorner", RadarFrame).CornerRadius = UDim.new(1, 0)
 
 local UIStrokeRadar = Instance.new("UIStroke")
 UIStrokeRadar.Color = Color3.fromRGB(0, 255, 120)
@@ -312,13 +357,7 @@ RadarCenter.BackgroundColor3 = Color3.fromRGB(0, 255, 120)
 RadarCenter.AnchorPoint = Vector2.new(0.5, 0.5)
 RadarCenter.Position = UDim2.new(0.5, 0, 0.5, 0)
 RadarCenter.Size = UDim2.new(0, 6, 0, 6)
-
-local UICornerCenter = Instance.new("UICorner")
-UICornerCenter.CornerRadius = UDim.new(1, 0)
-UICornerCenter.Parent = RadarCenter
-
-local RadarBlips = {}
-local BoxESPFrames = {}
+Instance.new("UICorner", RadarCenter).CornerRadius = UDim.new(1, 0)
 
 -- Tâm ảo custom
 local CrosshairGui = Instance.new("Frame")
@@ -338,9 +377,7 @@ DotPart.AnchorPoint = Vector2.new(0.5, 0.5)
 DotPart.Position = UDim2.new(0.5, 0, 0.5, 0)
 DotPart.Size = UDim2.new(0, 6, 0, 6)
 DotPart.BorderSizePixel = 0
-local DotCorner = Instance.new("UICorner")
-DotCorner.CornerRadius = UDim.new(1, 0)
-DotCorner.Parent = DotPart
+Instance.new("UICorner", DotPart).CornerRadius = UDim.new(1, 0)
 
 local CrossLines = {}
 local linePositions = {
@@ -371,9 +408,7 @@ local CircleStroke = Instance.new("UIStroke")
 CircleStroke.Color = Color3.fromRGB(0, 255, 120)
 CircleStroke.Thickness = 1.5
 CircleStroke.Parent = CirclePart
-local CircleCorner = Instance.new("UICorner")
-CircleCorner.CornerRadius = UDim.new(1, 0)
-CircleCorner.Parent = CirclePart
+Instance.new("UICorner", CirclePart).CornerRadius = UDim.new(1, 0)
 
 local CrosshairColors = {
 	Color3.fromRGB(0, 255, 120),
@@ -382,6 +417,8 @@ local CrosshairColors = {
 	Color3.fromRGB(0, 191, 255),
 	Color3.fromRGB(255, 105, 180),
 }
+local CrosshairTypes = { "Dot", "Cross", "CrossDot", "Circle", "SpinDot", "SpinCross", "SpinCircle" }
+local crosshairTypeIdx = 1
 
 local rotationAngle = 0
 local function UpdateCrosshair()
@@ -393,7 +430,7 @@ local function UpdateCrosshair()
 		return
 	end
 
-	local activeColor = CrosshairColors[Config.CrosshairColorIndex]
+	local activeColor = CrosshairColors[Config.CrosshairColorIndex] or CrosshairColors[1]
 	DotPart.BackgroundColor3 = activeColor
 	CircleStroke.Color = activeColor
 	for _, line in ipairs(CrossLines) do
@@ -428,16 +465,12 @@ MainFrame.Active = true
 MainFrame.Draggable = true
 MainFrame.Visible = false
 
-local UICornerMain = Instance.new("UICorner")
-UICornerMain.CornerRadius = UDim.new(0, 10)
-UICornerMain.Parent = MainFrame
-
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 10)
 local UIStrokeMain = Instance.new("UIStroke")
 UIStrokeMain.Color = Color3.fromRGB(100, 100, 255)
 UIStrokeMain.Thickness = 1.5
 UIStrokeMain.Parent = MainFrame
 
--- Kéo thả mượt mà + phân biệt chạm mở/đóng menu cho nút logo nổi
 local dragging = false
 local dragMoved = false
 local dragStart, startPos
@@ -482,16 +515,13 @@ Header.Parent = MainFrame
 Header.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
 Header.BorderSizePixel = 0
 Header.Size = UDim2.new(1, 0, 0, 40)
-
-local UICornerHeader = Instance.new("UICorner")
-UICornerHeader.CornerRadius = UDim.new(0, 10)
-UICornerHeader.Parent = Header
+Instance.new("UICorner", Header).CornerRadius = UDim.new(0, 10)
 
 local TitleLabel = Instance.new("TextLabel")
 TitleLabel.Parent = Header
 TitleLabel.BackgroundTransparency = 1
 TitleLabel.Position = UDim2.new(0, 15, 0, 0)
-TitleLabel.Size = UDim2.new(0, 300, 1, 0)
+TitleLabel.Size = UDim2.new(0, 320, 1, 0)
 TitleLabel.Font = Enum.Font.GothamBold
 TitleLabel.Text = "🐉 KHANG RỒNG VIP V8 🐉"
 TitleLabel.TextColor3 = Color3.fromRGB(255, 215, 0)
@@ -514,12 +544,19 @@ UIListLayoutSidebar.Parent = Sidebar
 UIListLayoutSidebar.SortOrder = Enum.SortOrder.LayoutOrder
 UIListLayoutSidebar.Padding = UDim.new(0, 6)
 
-local ContentContainer = Instance.new("Frame")
+local ContentContainer = Instance.new("ScrollingFrame")
 ContentContainer.Name = "ContentContainer"
 ContentContainer.Parent = MainFrame
 ContentContainer.BackgroundTransparency = 1
 ContentContainer.Position = UDim2.new(0, 130, 0, 45)
 ContentContainer.Size = UDim2.new(1, -135, 1, -50)
+ContentContainer.CanvasSize = UDim2.new(0, 0, 0, 950)
+ContentContainer.ScrollBarThickness = 2
+
+local ContentLayout = Instance.new("UIListLayout")
+ContentLayout.Parent = ContentContainer
+ContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+ContentLayout.Padding = UDim.new(0, 6)
 
 local FPSLabel = Instance.new("TextLabel")
 FPSLabel.Name = "FPSLabel"
@@ -534,89 +571,43 @@ FPSLabel.Text = "FPS: 0"
 FPSLabel.TextColor3 = Color3.fromRGB(0, 255, 120)
 FPSLabel.TextSize = 12
 FPSLabel.Visible = false
+Instance.new("UICorner", FPSLabel).CornerRadius = UDim.new(0, 4)
 
-local UICornerFPS = Instance.new("UICorner")
-UICornerFPS.CornerRadius = UDim.new(0, 4)
-UICornerFPS.Parent = FPSLabel
-
-local lastTick = tick()
-local frameCount = 0
-RunService.RenderStepped:Connect(function()
-	frameCount = frameCount + 1
-	local currentTick = tick()
-	if currentTick - lastTick >= 1 then
-		local fps = math.floor(frameCount / (currentTick - lastTick))
-		if Config.HienFPS then
-			FPSLabel.Text = "FPS: " .. fps
-		end
-		frameCount = 0
-		lastTick = currentTick
-	end
-end)
-
--- Hiệu ứng đổi màu cầu vồng (Rainbow RGB) cho nút nổi
-task.spawn(function()
-	local hue = 0
-	while task.wait(0.03) do
-		hue = (hue + 0.01) % 1
-		UIStrokeSquare.Color = Color3.fromHSV(hue, 0.8, 1)
-	end
-end)
-
-local function GetTargets()
-	local targets = {}
-	for _, obj in ipairs(workspace:GetChildren()) do
-		if obj:IsA("Model") and obj ~= LocalPlayer.Character then
-			local hum = obj:FindFirstChildOfClass("Humanoid")
-			if hum and hum.Health > 0 and (obj:FindFirstChild("Head") or obj:FindFirstChild("HumanoidRootPart")) then
-				table.insert(targets, obj)
-			end
-		end
-	end
-	return targets
+local function ApplyTheme()
+	local theme = UIThemes[Config.ThemeIndex] or UIThemes[1]
+	MainFrame.BackgroundColor3 = theme.MainBg
+	Header.BackgroundColor3 = theme.HeaderBg
+	Sidebar.BackgroundColor3 = theme.SidebarBg
+	UIStrokeMain.Color = theme.Accent
+	TitleLabel.TextColor3 = theme.TitleColor
+	BadgeLabel.BackgroundColor3 = theme.Accent
+	BadgeLabel.TextColor3 = theme.TitleColor
+	UIStrokeBadge.Color = theme.TitleColor
+	SquareToggleBtn.BackgroundColor3 = theme.HeaderBg
+	FallbackLabel.TextColor3 = theme.TitleColor
 end
 
-local function GetClosestTargetPart()
-	Camera = workspace.CurrentCamera
-	if not Camera then
-		return nil
-	end
-	local viewportSize = Camera.ViewportSize
-	local centerScreen = Vector2.new(viewportSize.X / 2, viewportSize.Y / 2)
-	local closestPart = nil
-	local shortestDist = Config.FOVRadius
-
-	for _, char in ipairs(GetTargets()) do
-		local targetPart = nil
-		if Config.AimDau then
-			targetPart = char:FindFirstChild("Head")
-		else
-			targetPart = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso")
-		end
-
-		if targetPart and targetPart:IsA("BasePart") then
-			local pos, onScreen = Camera:WorldToViewportPoint(targetPart.Position)
-			if onScreen or Config.Wallbang or Config.AimLock then
-				local dist = (Vector2.new(pos.X, pos.Y) - centerScreen).Magnitude
-				if dist < shortestDist or Config.AimLock then
-					shortestDist = dist
-					closestPart = targetPart
-				end
-			end
+local function ClearContent()
+	for _, child in ipairs(ContentContainer:GetChildren()) do
+		if child:IsA("GuiObject") then
+			child:Destroy()
 		end
 	end
-	return closestPart
 end
 
-local isAiming = false
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-	if gameProcessed then
-		return
-	end
-	if input.UserInputType == Enum.UserInputType.MouseButton2 or input.UserInputType == Enum.UserInputType.Touch then
-		isAiming = true
-	end
-end)
+local function AddToggle(labelText, getVal, setVal)
+	local active = getVal() == true
+	local btn = Instance.new("TextButton")
+	btn.Parent = ContentContainer
+	btn.Size = UDim2.new(1, -12, 0, 32)
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 12
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.BackgroundColor3 = active and Color3.fromRGB(0, 155, 85) or Color3.fromRGB(35, 35, 48)
+	btn.Text = labelText .. ": " .. (active and "BẬT" or "TẮT")
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
 
-UserInputService.InputEnded:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton2 or input.UserInputType == Enum.UserInputType.
+	btn.MouseButton1Click:Connect(function()
+		active = not active
+		setVal(active)
+		btn.BackgroundColor3 = 
